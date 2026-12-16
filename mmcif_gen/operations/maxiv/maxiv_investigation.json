@@ -31,7 +31,7 @@
         "target_items" : ["type","id","db","project","title","details"],
         "operation" : "sql_query",
         "operation_parameters" :{
-            "query" : "SELECT  'Fragment Screening' as type, 'Frag_' || proposal_number ,'frag_hub' as db, proposal_number, project_name, project_description from project_table"
+            "query" : "SELECT  'Fragment Screening' as type, 'Frag_' || proposal_number ,'ligscreen' as db, proposal_number, project_name, project_description from project_table"
         }
     },
     {
@@ -43,7 +43,7 @@
         }
     },
    {
-        "target_category" : "_pdbx_fraghub_investigation_campaign",
+        "target_category" : "_pdbx_ligscreen_investigation_campaign",
         "target_items" : ["year", "proc_pipeline", "facility"],
         "operation" : "sql_query",
         "operation_parameters" :{
@@ -51,34 +51,34 @@
         }
     },
     {
-        "target_category" : "_pdbx_fraghub_investigation_campaign",
+        "target_category" : "_pdbx_ligscreen_investigation_campaign",
         "target_item" : "campaign_id",
         "operation" : "auto_increment"
     },
     {
         "source_category" : "_pdbx_investigation",
         "source_items" : ["id"],
-        "target_category" : "_pdbx_fraghub_investigation_campaign",
+        "target_category" : "_pdbx_ligscreen_investigation_campaign",
         "target_items" : ["investigation_id"],
         "operation" : "copy_fill"
     },
     {
-        "target_category" : "_pdbx_fraghub_investigation_series",
-        "target_items" : ["fragment_lib","campaign_id"],
+        "target_category" : "_pdbx_ligscreen_investigation_series",
+        "target_items" : ["library","campaign_id"],
         "operation" : "sql_query",
         "operation_parameters" :{
             "query" : "SELECT distinct library_name, '1' as project_table_row from denormalized_data"
         }
     },
     {
-        "target_category" : "_pdbx_fraghub_investigation_series",
+        "target_category" : "_pdbx_ligscreen_investigation_series",
         "target_item" : "series_id",
         "operation" : "auto_increment"
     },
     {
-        "source_category" : "_pdbx_fraghub_investigation_series",
+        "source_category" : "_pdbx_ligscreen_investigation_series",
         "source_items" : ["id"],
-        "target_category" : "_pdbx_fraghub_investigation_campaign",
+        "target_category" : "_pdbx_ligscreen_investigation_campaign",
         "target_items" : ["investigation_id"],
         "operation" : "copy_fill"
     },
@@ -115,7 +115,7 @@
         }
     },
     {
-        "target_category" : "_pdbx_fraghub_investigation_fraglib_component",
+        "target_category" : "_pdbx_ligscreen_investigation_lib_component",
         "target_items" : ["inchi_descriptor ","id","name ","formula", "formula_weight", "cas_identifier", "detail"],
         "operation" : "sql_query",
         "operation_parameters" :{
@@ -123,8 +123,8 @@
         }
     },
     {
-        "target_category" : "_pdbx_fraghub_investigation_frag_component_mix",
-        "target_items" : ["id", "fraglib_component_id"],
+        "target_category" : "_pdbx_ligscreen_investigation_lib_component_mix",
+        "target_items" : ["id", "lib_component_id"],
         "operation" : "sql_query",
         "operation_parameters" :{
             "query" : "SELECT fragment_component_mix, fragment_component_id from descript WHERE fragment_component_mix is not NULL ORDER BY fragment_component_mix"
@@ -165,13 +165,13 @@
         "_pdbx_contact_author": ["id"],
         "_audit_author" : ["pdbx_ordinal", "name"],
         "_pdbx_investigation_archived_data" : ["id"],
-        "_pdbx_fraghub_investigation_campaign" : ["campaign_id"],
+        "_pdbx_ligscreen_investigation_campaign" : ["campaign_id"],
         "_pdbx_investigation_entity_poly" : ["poly_entity_id"],
         "_pdbx_investigation_entity_nonpoly" : ["nonpoly_entity_id"],
-        "_pdbx_fraghub_investigation_fraglib_component" : ["id"],
-        "_pdbx_fraghub_investigation_series" : ["series_id"],
-        "_pdbx_fraghub_investigation_screening_exp":["screening_exp_id","instance_id"],
-        "_pdbx_fraghub_investigation_screening_result" : ["result_id"]
+        "_pdbx_ligscreen_investigation_lib_component" : ["id"],
+        "_pdbx_ligscreen_investigation_series" : ["series_id"],
+        "_pdbx_ligscreen_investigation_screening_exp":["screening_exp_id","instance_id"],
+        "_pdbx_ligscreen_investigation_screening_result" : ["result_id"]
 
 
     },
