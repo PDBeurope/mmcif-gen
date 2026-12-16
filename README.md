@@ -176,13 +176,128 @@ mmcif-gen make-mmcif maxiv --json maxiv_investigation.json --sqlite fragmax.sqli
 mmcif-gen make-mmcif xchem --json xchem_investigation.json --sqlite soakdb.sqlite --txt ./metadata --deposit ./deposit --output-folder ./out
 ```
 
+### Regenerating the fragment-screening pilot repository
+
+The public pilot Investigation files live at:
+
+https://ftp.ebi.ac.uk/pub/databases/msd/fragment_screening/investigations/
+
+Those files were originally built from related PDB group depositions. There is no separate pilot-only binary: regenerate them with the **PDBe** Investigation route and the current `pdbe_investigation.json` mapping (which writes `pdbx_ligscreen_*` categories).
+
+**Preferred bulk route — CSV of groups**
+
+1. Prepare a CSV with headers `GROUP_ID,ENTRY_ID` (one row per PDB entry in each Investigation / group).  
+   - `GROUP_ID` becomes the Investigation identifier (for example `Frag_1002047`).  
+   - `ENTRY_ID` is the PDB code for each member of that group.
+2. Fetch or use the bundled PDBe operations file:
+
+```bash
+mmcif-gen fetch-facility-json pdbe_investigation -o ./mapping_operations
+```
+
+3. Generate all Investigations listed in the CSV (downloads member mmCIF models as needed):
+
+```bash
+mmcif-gen make-mmcif \
+  --json ./mapping_operations/pdbe_investigation.json \
+  --output-folder ./pilot_out \
+  pdbe --csv-file groups.csv
+```
+
+**Single Investigation / smoke test**
+
+```bash
+mmcif-gen make-mmcif \
+  --json mmcif_gen/operations/pdbe/pdbe_investigation.json \
+  --output-folder ./pilot_out \
+  --id Frag_1002047 \
+  pdbe --pdb-ids 5qhy 5qi5 5qht
+```
+
+**After generation**
+
+1. Validate each file against the current InvestigationCIF dictionary using [pdbe-mmcif-validator](https://github.com/PDBeurope/mmcif-validator) (generation and dictionary validation are separate steps — see below).  
+2. Optionally enrich misses with `miss_importer` (see below) when structure-factor / ground-state sources are available.  
+3. Replace the published FTP contents only after validation (and any local QA) succeeds.
+
+### Validating Investigation files with mmcif-validator
+
+[`pdbe-mmcif-validator`](https://github.com/PDBeurope/mmcif-validator) checks a `.cif` file against any CIF dictionary (local file or URL). For Investigation files, point it at the **InvestigationCIF** dictionary from [PDBeurope/InvestigationCIF](https://github.com/PDBeurope/InvestigationCIF), not only the core PDBx/mmCIF dictionary.
+
+**Install**
+
+```bash
+pip install pdbe-mmcif-validator
+```
+
+After install, the CLI entry point is `validate-mmcif` (if it is not on your `PATH`, run the module script from a clone: `python path/to/mmcif-validator/vscode-extension/python-script/validate_mmcif.py`).
+
+**Get the InvestigationCIF dictionary**
+
+Clone or download from InvestigationCIF `dist/`:
+
+| File | Use |
+|------|-----|
+| [`dist/mmcif_investigation.dic`](https://github.com/PDBeurope/InvestigationCIF/blob/main/dist/mmcif_investigation.dic) | Investigation extension (general Investigation + `ligscreen` categories). **Usual choice** for validating Investigation files. |
+| [`dist/mmcif_investigation_inc_pdbx.dic`](https://github.com/PDBeurope/InvestigationCIF/blob/main/dist/mmcif_investigation_inc_pdbx.dic) | Combined PDBx/mmCIF + InvestigationCIF (large). Prefer when you also need full PDBx item checks in the same run. |
+
+Raw download example:
+
+```bash
+curl -fsSL -o mmcif_investigation.dic \
+  https://raw.githubusercontent.com/PDBeurope/InvestigationCIF/main/dist/mmcif_investigation.dic
+```
+
+**Validate one file**
+
+```bash
+# Recommended: local InvestigationCIF dictionary
+validate-mmcif --file mmcif_investigation.dic ./pilot_out/Frag_1002047.cif
+
+# Equivalent forms
+validate-mmcif -f mmcif_investigation.dic ./pilot_out/Frag_1002047.cif
+validate-mmcif mmcif_investigation.dic ./pilot_out/Frag_1002047.cif
+
+# From a clone of mmcif-validator (if validate-mmcif is not on PATH)
+python vscode-extension/python-script/validate_mmcif.py \
+  --file /path/to/InvestigationCIF/dist/mmcif_investigation.dic \
+  ./pilot_out/Frag_1002047.cif
+```
+
+**Batch-validate a regenerated pilot folder** (bash / Git Bash / WSL):
+
+```bash
+dic=mmcif_investigation.dic
+fail=0
+for f in ./pilot_out/*.cif; do
+  echo "=== $f ==="
+  validate-mmcif --file "$dic" "$f" || fail=1
+done
+exit $fail
+```
+
+PowerShell:
+
+```powershell
+$dic = "mmcif_investigation.dic"
+$fail = 0
+Get-ChildItem .\pilot_out\*.cif | ForEach-Object {
+  Write-Host "=== $($_.Name) ==="
+  python path\to\mmcif-validator\vscode-extension\python-script\validate_mmcif.py --file $dic $_.FullName
+  if ($LASTEXITCODE -ne 0) { $fail = 1 }
+}
+exit $fail
+```
+
 ## Data Enrichment
 
 For investigation files that need enrichment with additional data (e.g., ground state information):
 
 ```bash
-# Using the miss_importer utility
-python miss_importer.py --investigation-file inv.cif --sf-file structure.sf --pdb-id 1ABC
+# Using the miss_importer utility (expects current ligscreen category names)
+python mmcif_gen/util/miss_importer.py --investigation-file inv.cif --sf-file structure.sf
+# or download SF by PDB id:
+python mmcif_gen/util/miss_importer.py --investigation-file inv.cif --pdb-id 1ABC
 ```
 
 ## Operation JSON Files

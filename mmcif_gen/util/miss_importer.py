@@ -134,7 +134,7 @@ def process_mmcif_files(investigation_cif, sf_file_cif):
 
     logging.info("Finding existing Inchi keys in Investigation file ")
     for block_a in investigation:
-        existing_inchis_in_investigation = block_a.get_mmcif_category("_pdbx_fraghub_investigation_fraglib_component")["inchi_descriptor"]
+        existing_inchis_in_investigation = block_a.get_mmcif_category("_pdbx_ligscreen_investigation_lib_component")["inchi_descriptor"]
         existing_inchis = set(existing_inchis_in_investigation)
 
     logging.info(f"Found {len(existing_inchis)} Inchi keys in Investigation file")
@@ -150,40 +150,40 @@ def process_mmcif_files(investigation_cif, sf_file_cif):
     inchi_keys_to_add = inchi_keys - existing_inchis
 
     # Writing new inchis in investigation file (4 categories)
-    fraglib_category = block_a.find_mmcif_category("_pdbx_fraghub_investigation_fraglib_component")
-    fraglib_columns = {name: i for i, name in enumerate(fraglib_category.tags)}
-    existing_fraglib_len = len(fraglib_category)
+    lib_component_category = block_a.find_mmcif_category("_pdbx_ligscreen_investigation_lib_component")
+    lib_component_columns = {name: i for i, name in enumerate(lib_component_category.tags)}
+    existing_lib_component_len = len(lib_component_category)
 
-    component_mix_category = block_a.find_mmcif_category("_pdbx_fraghub_investigation_frag_component_mix")
+    component_mix_category = block_a.find_mmcif_category("_pdbx_ligscreen_investigation_lib_component_mix")
     component_mix_columns = {name: i for i, name in enumerate(component_mix_category.tags)}
-    existing_highest_id = int(max(block_a.get_mmcif_category("_pdbx_fraghub_investigation_frag_component_mix")["id"], key=int))
+    existing_highest_id = int(max(block_a.get_mmcif_category("_pdbx_ligscreen_investigation_lib_component_mix")["id"], key=int))
 
     existing_mix_category_len = len(component_mix_category)
 
-    screening_exp_category = block_a.find_mmcif_category("_pdbx_fraghub_investigation_screening_exp")
+    screening_exp_category = block_a.find_mmcif_category("_pdbx_ligscreen_investigation_screening_exp")
     screening_exp_columns = {name: i for i, name in enumerate(screening_exp_category.tags)}
     screening_exp_category_len = len(screening_exp_category)
     screening_exp_template =  list(screening_exp_category[0])
 
-    screening_result_category = block_a.find_mmcif_category("_pdbx_fraghub_investigation_screening_result")
+    screening_result_category = block_a.find_mmcif_category("_pdbx_ligscreen_investigation_screening_result")
     screening_result_columns = {name: i for i, name in enumerate(screening_result_category.tags)}
     screening_result_category_len = len(screening_result_category)
     screening_result_template =  list(screening_result_category[0])
 
     logging.info("Adding items to the Cif categories")
     for index, inchi in enumerate(inchi_keys_to_add):
-        inchi_index = str(index+existing_fraglib_len+1)
-        row = [None] * fraglib_category.width()
-        row[fraglib_columns["_pdbx_fraghub_investigation_fraglib_component.inchi_descriptor"]] = inchi
-        row[fraglib_columns["_pdbx_fraghub_investigation_fraglib_component.id"]] = inchi_index
+        inchi_index = str(index+existing_lib_component_len+1)
+        row = [None] * lib_component_category.width()
+        row[lib_component_columns["_pdbx_ligscreen_investigation_lib_component.inchi_descriptor"]] = inchi
+        row[lib_component_columns["_pdbx_ligscreen_investigation_lib_component.id"]] = inchi_index
         row = gemmi.cif.quote_list(row)
-        fraglib_category.append_row(row)
+        lib_component_category.append_row(row)
 
 
         row = [None]*component_mix_category.width()
         component_mix_index = str(existing_highest_id+index+1)
-        row[component_mix_columns["_pdbx_fraghub_investigation_frag_component_mix.id"]]= component_mix_index
-        row[component_mix_columns["_pdbx_fraghub_investigation_frag_component_mix.fraglib_component_id"]]= inchi_index
+        row[component_mix_columns["_pdbx_ligscreen_investigation_lib_component_mix.id"]]= component_mix_index
+        row[component_mix_columns["_pdbx_ligscreen_investigation_lib_component_mix.lib_component_id"]]= inchi_index
         row = gemmi.cif.quote_list(row)
         component_mix_category.append_row([component_mix_index, inchi_index])
 
@@ -192,8 +192,8 @@ def process_mmcif_files(investigation_cif, sf_file_cif):
         row = sanitize_gemmi_output(row)
 
         screening_exp_index= str(index+screening_exp_category_len+1)
-        row[screening_exp_columns["_pdbx_fraghub_investigation_screening_exp.frag_component_mix_id"]]= component_mix_index
-        row[screening_exp_columns["_pdbx_fraghub_investigation_screening_exp.screening_exp_id"]]= screening_exp_index
+        row[screening_exp_columns["_pdbx_ligscreen_investigation_screening_exp.lib_component_mix_id"]]= component_mix_index
+        row[screening_exp_columns["_pdbx_ligscreen_investigation_screening_exp.screening_exp_id"]]= screening_exp_index
         row = gemmi.cif.quote_list(row)
         screening_exp_category.append_row(row)
 
@@ -201,11 +201,11 @@ def process_mmcif_files(investigation_cif, sf_file_cif):
         row = sanitize_gemmi_output(row)
         screening_result_index= str(index+screening_result_category_len+1)
 
-        row[screening_result_columns["_pdbx_fraghub_investigation_screening_result.screening_exp_id"]]= screening_exp_index
-        row[screening_result_columns["_pdbx_fraghub_investigation_screening_result.result_id"]]= screening_result_index
-        row[screening_result_columns["_pdbx_fraghub_investigation_screening_result.outcome"]]= "miss"
-        row[screening_result_columns["_pdbx_fraghub_investigation_screening_result.fraglib_component_id"]] = component_mix_index #should this be ?
-        row[screening_result_columns["_pdbx_fraghub_investigation_screening_result.outcome_description"]] = "Fragment unobserved"
+        row[screening_result_columns["_pdbx_ligscreen_investigation_screening_result.screening_exp_id"]]= screening_exp_index
+        row[screening_result_columns["_pdbx_ligscreen_investigation_screening_result.result_id"]]= screening_result_index
+        row[screening_result_columns["_pdbx_ligscreen_investigation_screening_result.outcome"]]= "miss"
+        row[screening_result_columns["_pdbx_ligscreen_investigation_screening_result.lib_component_id"]] = component_mix_index #should this be ?
+        row[screening_result_columns["_pdbx_ligscreen_investigation_screening_result.outcome_description"]] = "Fragment unobserved"
         row = gemmi.cif.quote_list(row)
         screening_result_category.append_row(row)
 
